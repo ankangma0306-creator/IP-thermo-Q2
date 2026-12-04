@@ -161,10 +161,21 @@ Maak een alternatieve vorm van de functie `create_particles` die alle deeltjes e
 
 ```python tags=["NB4_uniform_particles"]
 # jouw antwoord
-
+m = 1.0 #
+L = 1.0
+R = 1.0
 def create_uniform_particles(particles):
     """ Leegmaken en opnieuw aanmaken van deeltjes met uniforme snelheid in lijst """
     particles.clear()
+    for i in range(N):
+        particles.append(
+            ParticleClass(
+                m=m,
+                v=[0, V_0],
+                r=[np.random.uniform(0, L), np.random.uniform(0, L)],
+                R=R
+            )
+        )
     ### YOUR CODE HERE ###
 ```
 
@@ -179,8 +190,41 @@ Creëer `N` deeltjes met deze functie en plot hiervan de kinetische energie in d
 
 #def calculate_num_steps():
 #    return ...
+dt = 1.0
+def calculate_num_steps(L, V_0, dt):
+    num_steps = int(np.ceil(2 * L / (V_0 * dt)))
+    return num_steps
 
 ### YOUR CODE HERE ###
+particles = []
+create_particles(particles)
+for i in range(100):
+    take_time_step(particles)
+N_steps = int(np.ceil(2 * L / (V_0 * dt)))
+
+E_x = np.zeros(num_steps)
+E_y = np.zeros(num_steps)
+
+for i in range(num_steps):
+    take_time_step(particles)
+   
+
+    for particle in particles:
+        E_x[i] += 0.5 * particle.m * particle.v[0]**2
+        E_y[i] += 0.5 * particle.m * particle.v[1]**2
+        
+times = np.arange(1, num_steps + 1) * dt
+
+plt.figure()
+plt.plot(times, E_x, label='Kinetic energy x')
+plt.plot(times, E_y, label='Kinetic energy y')
+
+plt.xlabel('Time (s)')
+plt.ylabel('Kinetic energy (J)')
+plt.title('Kinetic energy in x and y direction')
+plt.legend()
+plt.grid()
+plt.show()
 ```
 
 <!-- #region tags=[] -->
@@ -197,9 +241,15 @@ Om de snelheidsverdeling van de deeltjes te bepalen kan je gebruik maken van de 
 
 ```python
 particles = []
+create_particles(particles)
+for i in range(100):
+    take_time_step(particles)
+
+for i in range(100):
+    take_time_step(particles)
 
 create_uniform_particles(particles)
-for i in range(num_steps):
+for i in range(N_steps):
     take_time_step(particles)
 
 speeds = [np.linalg.norm(p.v) for p in particles]
@@ -229,8 +279,10 @@ tot_counts = np.zeros(num_bins, dtype=float)
 plt.figure()
 plt.xlabel('Speed')
 plt.ylabel('Count')
-
-create_uniform_particles(particles)
+particles = []
+create_particles(particles)
+for i in range(100):
+    take_time_step(particles)
 
 for i in range(5000):
     take_time_step(particles)
@@ -349,8 +401,11 @@ Maak een fit van het histogram dat je hierboven hebt gemaakt en haal hieruit de 
 
 ```python tags=["NB4_maxwell2d"]
 # Jouw antwoord
-
 particles = []
+create_particles(particles)
+for i in range(100):
+    take_time_step(particles)
+    
 num_bins = 20
 tot_counts = np.zeros(num_bins, dtype=float)
 
@@ -369,14 +424,38 @@ for i in range(5000):
 
 norm_counts = tot_counts / 20
 
-def maxwell2d(v,a):
-### YOUR CODE HERE ###
+def maxwell2d(v, a):
+    return (v / a**2) * np.exp(-v**2 / (2*a**2))
+
+
+from scipy.optimize import curve_fit
+
+bin_centers = (bins[:-1] + bins[1:]) / 2
+print(norm_counts)
+print(bins)
+popt, pcov = curve_fit(maxwell2d, bin_centers, norm_counts, p0=[V_0])
+
+a_fit = popt[0]
+
+plt.plot(bin_centers, norm_counts, 'o', label='Simulation')
+v_fit = np.linspace(0, 5*V_0, 300)
+plt.plot(v_fit, maxwell2d(v_fit, a_fit), label='Maxwell 2D fit')
+plt.xlabel('Speed')
+plt.ylabel('Probability density')
+plt.legend()
+plt.grid()
+plt.show()
+
+print("Fitted a =", a_fit)
+
 ```
 
 ```{exercise}
 :label: ex-boltzmann-4
 Controleer of de temperatuur van de verdeling klopt met je verwachting en overeenkomt met de constanten die je bovenaan hebt gekozen. Daarna kun je de opdracht pushen naar GitHub en een merge doen. Ga je voor excellent? Doe dan eerst onderstaande opdracht.
 ```
+
+ik heb parameter a berekend en geen constant gebruikt, wat moet ik precies vergelijken?
 
 
 ```{exercise} 🌶 Uitbreiding
