@@ -160,12 +160,15 @@ Maak een alternatieve vorm van de functie `create_particles` die alle deeltjes e
 ```
 
 ```python tags=["NB4_uniform_particles"]
-# jouw antwoord
-
 def create_uniform_particles(particles):
     """ Leegmaken en opnieuw aanmaken van deeltjes met uniforme snelheid in lijst """
     particles.clear()
-    ### YOUR CODE HERE ###
+    for i in range(N):
+        # vx = np.random.uniform(0, 0) #geen horizontale snelheid
+        # vy = np.random.choice([-1, 1]) * np.sqrt(V_0**2 - vx**2)        
+        pos = np.random.uniform(-BOX_SIZE_0/2 + RADIUS, BOX_SIZE_0/2 - RADIUS, 2)
+        particles.append(ParticleClass(m=1.0, v=[0, V_0], r=pos, R=RADIUS))
+        
 ```
 
 
@@ -175,12 +178,33 @@ Creëer `N` deeltjes met deze functie en plot hiervan de kinetische energie in d
 ```
 
 ```python tags=["NB4_numsteps"]
-# Jouw antwoord
+N = 40
 
-#def calculate_num_steps():
-#    return ...
+def calculate_num_steps(N):
+    return ((2*BOX_SIZE_0/V_0))/DT #dt = ds/v
 
-### YOUR CODE HERE ###
+particles = []
+create_uniform_particles(particles)
+
+num_steps = int(calculate_num_steps(N)) #geen float in range
+t = np.arange(num_steps)*DT
+ekin_x = []
+ekin_y = []
+
+
+for steps in range(num_steps):
+    kx = sum((0.5*p.m*(p.v[0])**2) for p in particles) #kinetische energie in x richting
+    ky = sum((0.5*p.m*((p.v[1])**2)) for p in particles) #kinetische energie in y richting
+    ekin_x.append(kx)
+    ekin_y.append(ky)
+    take_time_step(particles)
+
+plt.figure()
+plt.plot(t,ekin_x,label='Kinetische energie in x-richting')
+plt.plot(t,ekin_y,label='Kinetische energie in y-richting')
+plt.xlabel('Tijd (s)')
+plt.ylabel('Kinetische energie')
+plt.legend()
 ```
 
 <!-- #region tags=[] -->
