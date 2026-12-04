@@ -220,11 +220,18 @@ Hierbij is
 Schrijf een functie die de temperatuur van het gas in onze simulatie bepaalt:
 ```
 
-```python tags=["NB3_tempfun"]
+```python
+#vaste beginwaarden voor formule
+k = 1.380649e-23 #in J/K, constante van boltzmann
+f = 2 #2 dimensies
+
+
 def temperature(particles) -> float:
     temp = 0.0 
-    ### YOUR CODE HERE ###
-    return temp
+    for p in particles:
+        v2 = np.dot(p.v, p.v)  # vx^2 + vy^2
+        temp += (0.5 * p.m * v2) / (0.5 * f * k)
+    return temp 
 ```
 
 <!-- #region tags=[] -->
@@ -236,23 +243,22 @@ Gebruik deze functie om een simulatie te maken waarin je de temperatuur als func
 <!-- #endregion -->
 
 ```python tags=["NB3_check_const_temp"]
-# ruimte voor uitwerking
-
 particles = []
 temperatures = np.zeros(100, dtype=float)
 times = np.linspace(1, 100, 100)
+dt = 1 / len(temperatures)
 
 create_particles(particles)
 for i in range(100):
     take_time_step(particles)
     # vastleggen van temperatuur per tijdstap
-    ### YOUR CODE HERE ###
+    temperatures[i] = temperature(particles)
 
 plt.figure()
-plt.xlabel('Time')
-plt.ylabel('Temperature')
+plt.xlabel('Tijd(stappen)') #geen eenheid
+plt.ylabel('Temperatuur (K)')
 # plotten van tijd tegen temperatuur
-### YOUR CODE HERE ###
+plt.plot(times, temperatures)
 plt.show()
 ```
 
@@ -342,22 +348,30 @@ Wat zou je als verklaring hiervoor geven?
 
 <!-- #endregion -->
 
-```python tags=["NB3_plot_pres"]
+```python
+BOX_SIZE_0 = 10                # Hoogte en lengte startvolume
+N = 40                         # Aantal deeltjes
 particles = []
 pressures = np.zeros(100, dtype=float)
 times = np.linspace(1, 100, 100)
 
-### YOUR CODE HERE ###
+create_particles(particles)
 
+# Run 100 tijdstappen
+for i in range(100):
+    take_time_step(particles)
+    pressures[i] = pressure
+
+# Plot  druk vs. tijd
 plt.figure()
-plt.xlabel('Time [step]')
-plt.ylabel('Pressure [a.u.]')
-
+plt.xlabel('Tijd [stap]')
+plt.ylabel('Druk [a.u.]')
 plt.plot(times, pressures, '-r')
-
 plt.show()
-
 ```
+
+Antwoord vraag 4:
+Dat de grafiek niet vlak is kan verklaard worden door het feit dat er pieken ontstaan wanneer een deeltje de wand van de doos raakt (en terugkaatst). Waar het nul is, vond er geen botsing plaats met de doos gedurende die tijdstap. 
 
 <!-- #region tags=[] -->
 ## Verbeteren van code: middelen
@@ -373,11 +387,30 @@ Probeer bovenstaande simulatie uit te voeren met 400 deeltjes, vergeet niet je v
 Klaar?
 Zet je initiële waarden weer terug.
 ```
+Antwoord bij vraag 5: het gevolg van meer deeltjes gebruiken zonder het volume aan te passen zou zijn dat je veel meer pieken krijgt doordat de kans op botsingen met de wand veel groter is per tijdstap (en de baseline wordt omhoog geschoven omdat nul botsingen per tijdstap nauwelijks plaatsvindt).
 <!-- #endregion -->
 
 ```python tags=[]
-### YOUR CODE HERE ###
+BOX_SIZE_0 = 100               # Hoogte en lengte startvolume
+N = 400                        # Aantal deeltjes
 
+particles = []
+pressures = np.zeros(100, dtype=float)
+times = np.linspace(1, 100, 100)
+
+create_particles(particles)
+
+# Run 100 tijdstappen
+for i in range(100):
+    take_time_step(particles)
+    pressures[i] = pressure
+
+# Plot  druk vs. tijd
+plt.figure()
+plt.xlabel('Tijd [stap]')
+plt.ylabel('Druk [a.u.]')
+plt.plot(times, pressures, '-r')
+plt.show()
 ```
 
 Een goedkoper alternatief bestaat uit het middelen van de druk over de tijd.
@@ -417,6 +450,9 @@ Kopieer nu je code voor de simulatie waarin je de druk als functie van de tijd h
 ```
 
 ```python
+BOX_SIZE_0 = 100               # Hoogte en lengte startvolume
+N = 400                       # Aantal deeltjes
+
 particles = []
 N_steps = 500 
 pressures = np.zeros(N_steps, dtype=float)
@@ -425,8 +461,46 @@ times = np.linspace(1, N_steps, N_steps)
 
 create_particles(particles)
 
-### YOUR CODE HERE ###
+# Run tijdstappen
+for i in range(N_steps):
+    take_time_step(particles)
+    handle_walls(particles)
+    pressures[i] = pressure
 
+# Plot  druk vs. tijd
+plt.figure()
+plt.xlabel('Tijd [stap]')
+plt.ylabel('Druk [a.u.]')
+plt.plot(times, pressures, '-r')
+plt.show()
+```
+
+```python
+#eerste waarden van ons systeem
+BOX_SIZE_0 = 10               # Hoogte en lengte startvolume
+N = 40                       # Aantal deeltjes
+
+particles = []
+N_steps = 5
+pressures = np.zeros(N_steps, dtype=float)
+
+times = np.linspace(1, N_steps, N_steps)
+
+create_particles(particles)
+
+# Run tijdstappen
+for i in range(N_steps):
+    take_time_step(particles)
+    pressures[i] = pressure
+
+# Plot  druk vs. tijd
+plt.figure()
+plt.xlabel('Tijd [stap]')
+plt.ylabel('Druk [a.u.]')
+plt.plot(times, pressures, '-r')
+plt.show()
+gemiddelde_druk = np.mean(pressures[:500])
+print(f"Gevonden gemiddelde druk: {gemiddelde_druk:.4f} a.u.")
 ```
 
 Met de middeling kun je beter zien wat de gemiddelde waarde voor de druk in dit systeem is. Als dit voor jouw simulatie lastig is kan je de factor `alpha` aanpassen in de functie 'handle_walls`, zodat je over een langere periode het gemiddelde neemt. Hou daarbij wel rekening met de eis in [bovenstaande formule](int_norm)
@@ -437,7 +511,7 @@ We kunnen de gevonden druk nu wel uitdrukken in SI-eenheden met behulp van de vo
 ```
 
 ```{solution} ex-druktemp-7
-### YOUR CODE HERE ###
+Voor een druk van 10 bar heb je veel meer deeltjes per volume nodig dan de 40 gasdeeltjes waarmee we nu werken. 10 bar = 10^6 Pa (N/m^2) en onze 40 gasdeeltjes oefenen niet zoveel kracht uit (aangezien er voor veel tijdstappen geen botsingen met de wand plaatsvinden).
 ```
 
 
@@ -449,7 +523,9 @@ Leg op basis van de vormen die je ziet en de bijbehorende wiskunde uit dat dit e
 ```
 
 ```{solution} ex-druktemp-8
-### YOUR CODE HERE ###
+Het gemiddelde verschuift steeds door de handle_walls functie (recursief). Voor elke tijdstap wordt opnieuw de instantane druk (wat de pieken verklaart) berekend en krijg je dus een voortschrijdend gemiddelde.
+Uit formules 3 en 4 volgt dat $(1 - \alpha)^k = e^{k \ln(1 - \alpha)}$. Een factor $(1 - \alpha)$ wordt steeds vermenigvuldigt met de vorige waarde.
+
 ```
 
 
@@ -479,7 +555,22 @@ Controleer of je uitkomst overeenkomt met de theorie en verifieer hiermee de cod
 ```
 
 ```python
-### YOUR CODE HERE ###
+BOX_SIZE_0 = 10                # Hoogte en lengte startvolume
+N = 40                         # Aantal deeltjes
+V_0 = 1                        # Startsnelheid van deeltjes
+RADIUS = 0.3                   # Straal van moleculen
+DT = 0.1 * RADIUS / V_0        # Tijdstap om geen botsing te missen
+
+m = 1.0 #eerder bij particles gedefinieerd
+v = 1.0 #1^2 van vx
+
+#theoretische waarde van de druk
+p = (m*N*(v**2))/(2*(BOX_SIZE_0)**2)
+print('de theoretische waarde is',p)
+
+#waarde uit grafiek
+gemiddelde_druk = np.mean(pressures[:500])
+print(f"Gevonden gemiddelde druk: {gemiddelde_druk:.4f} a.u.") #afwijking van ongeveer 30%
 ```
 
 In [de formule voor de tweedimensionale druk](2d_pressure) kan je de structuur van de ideale gaswet herkennen. 
@@ -493,8 +584,12 @@ Herleid dezelfde formule af voor het driedimensionale geval. Laat zien welke rel
 
 ```{solution} ex-druktemp9b
 Geef hier de relatie tussen de constanten...
-### YOUR CODE HERE ###
+(vx = vy = vz dus v^2 = (vx^2)/3)
+$$\langle P \rangle = \frac{m N}{3 V} \langle v^2 \rangle = \frac{2}{3} \frac{N}{V} \left( \frac{1}{2} m \langle v^2 \rangle \right)$$
 ```
+Relatie tussen macro- en microscopische model:
+Macroscopisch geeft $$P V = N k T \quad \text{of} \quad P V = n R T$$ en microscopisch de bovenstaande formule 8. 
+De thermische energie per deeltje is gekoppeld aan de kinetische energie via $\frac{f}{2} k T = \frac{1}{2} m \langle v^2 \rangle$. In 3D zijn er 3 vrijheidsgraden. De constante van Boltzmann koppelt de microscopische kinetische energie per enkel deeltje aan de temperatuur $T$. De macroscopische gasconstante $R$ is via het getal van Avogadro ($N_A$) direct gekoppeld aan $k$: $$R = N_A \cdot k \quad \text{en} \quad N = n \cdot N_A$$
 
 
 ```{exercise}

@@ -29,6 +29,10 @@ Voor het maken van een simulatie van gasmoleculen in een gesloten volume zal je 
 Alhoewel het interessant is om steeds een animatie te maken van de beweging van de deeltjes, vraagt dit veel rekentijd. Je kan ook regelmatig een plot maken om te controleren of het programma werkt zoals je verwacht.
 ```
 
+```python
+In onze simulatie gaan we uit van een aantal aannames. Bij deze aannames wil je dat de simulatie een voorspellende waarde heeft voor een reëel systeem, maar ook dat de benodigde rekenkracht voor het uitvoeren van de simulatie op te brengen is. We kiezen daarom voor de volgende condities:
+
+```
 
 ### De initiële condities
 
@@ -49,7 +53,13 @@ Als model gaan we uit van een deel van het volume van een fietsband die onder ee
 
 ```{solution} ex-recap-1
 ### YOUR CODE HERE ###
-```
+p = 10e+6 Pa
+kb = 1.38e-23
+T = 300
+v_kubus = a**3 
+V_gem = (kb*T)/p
+a = (V_gem)**1/3 
+print(a)
 
 De simulatie die we gaan maken bevat maar twee dimensies. We kunnen het oppervlak per deeltje in deze simulatie daarom kiezen als het zojuist berekende $V_\text{molecuul}^{2/3}$.
 
@@ -69,7 +79,13 @@ Ook deze heb je hierna nodig.
 
 ```{solution} ex-recap-2
 ### YOUR CODE HERE ###
-```
+m = n*M
+n = 10e5
+M = 28.97 #mol
+A = (V_gem)**1/3
+V = np.sqrt((2*kb*T)/m)
+print (V)
+
 
 ```{exercise} Radius
 :label: ex-recap-3
@@ -86,6 +102,28 @@ Bekijk de waarde van `DT`. Hoe zorgt deze waaarde ervoor dat het onwaarschijnlij
 ```
 
 Onze simulatie modelleert dus een klein systeem zonder rekening te houden met de kracht tussen de luchtmoleculen. Je zult zien dat we toch al behoorlijk wat van de processor vragen om deze berekeningen te doen. Om een meer realistische modelsimulatie te maken is daarom een serieuze uitdaging, die veel wiskunde en programmeerervaring vraagt. Op dit ogenblik wordt dit bijvoorbeeld gevraagd bij een van de eerste opdrachten van het vak 'Computational Physics' van de master Applied Physics. 
+
+```python
+#exercise 1
+p = 10e5 #Pa
+kb = 1.38e-23
+T = 300
+#v_kubus = a**3 
+V_gem = kb*T/p
+a = (V_gem)**1/3
+print(V_gem)
+print(a)
+```
+
+```python
+#exercise 2
+n = 10e5
+M = 28.97 #mol
+m = n*M
+A = (V_gem)**1/3
+V = np.sqrt((2*kb*T)/m)
+print (V)
+```
 
 ```python tags=["NB2_init"] editable=true slideshow={"slide_type": ""}
 BOX_SIZE_0 = 10                # Hoogte en lengte startvolume
@@ -185,7 +223,7 @@ Leg uit dat d.m.v. onderstaande code de deeltjes allemaal dezelfde snelheid hebb
 ```{solution} ex-recap-5
 Jouw antwoord hier...
 ### YOUR CODE HERE ###
-```
+De deeltjes bewegen in dezelfde snelheid en uniform verdeeld, want ze hebben vx range -1 tot 0 en vy heeft ook twee mogelijke waardes, meestal heeft de deeltjes geen vy, doordat np.sqrt vaak 0 uitkomt. 
 
 ```python tags=["NB2_init"] editable=true slideshow={"slide_type": ""}
 def create_particles(particles):
@@ -211,7 +249,7 @@ Leg uit hoe er in onderstaande code wordt voorkomen dat de botsing tussen twee d
 ```{solution} ex-recap-6
 Jouw antwoord hier...
 ### YOUR CODE HERE ###
-```
+door collide_detection en particle_colligsion woorden botsing tussen deeltjes voorgekomen dat ze dubbel wordt uitgevoerd, aangezien deze code op de binnenste loop zit. 
 
 ```python editable=true slideshow={"slide_type": ""} tags=["NB2_init"]
 def handle_collisions(particles):
@@ -221,6 +259,12 @@ def handle_collisions(particles):
         for j in range(i+1, num_particles):
             if collide_detection(particles[i], particles[j]):
                 particle_collision(particles[i], particles[j])
+def take_time_step(particles):
+    for p in particles:
+        p.update_position()
+        
+    handle_collisions(particles)
+    handle_walls(particles) 
 ```
 
 #### Controleren op botsingen met wanden
@@ -318,8 +362,23 @@ energy_tot = []
 create_particles(particles)
 for i in range(100):
     take_time_step(particles)
-    # voeg de som van de kinetische energie in deze stap toe aan energy_tot 
-    ### YOUR CODE HERE ###
+    E = 0
+    for particle in particles:
+        E += 0.5 * particle.m * np.linalg.norm(particle.v)**2
+
+    energy_tot.append(E)
+
+import matplotlib.pyplot as plt
+
+plt.figure()
+plt.plot(range(100), energy_tot)
+plt.xlabel("Tijdstap")
+plt.ylabel("Totale kinetische energie (J)")
+plt.title("Totale kinetische energie als functie van de tijd")
+plt.grid()
+plt.show()
+
+
 
 # plot de figuur van de kinetische energie als functie van de tijd. 
 ### YOUR CODE HERE ###
@@ -333,7 +392,7 @@ Als je heel nauwkeurig naar de waarde voor de totale kinetische energie kijkt, d
 ```{solution} ex-recap-8
 Jouw antwoord hier...
 ### YOUR CODE HERE ###
-```
+volgens mijn grafiek is de totale kinetische energie constant, het verandert niet. Waarschijnlijk is er energiebehoud.
 
 
 Voor simulaties waarbij de kans op botsingen heel groot is (richting vloeistof), is er een handige methode om de snelheid van je simulatie op te voeren.
@@ -521,7 +580,7 @@ Voeg voor deze regel goede metadata toe.
 
 ```{solution} ex-brownian-1
 ### YOUR CODE HERE ###
-```
+Bij de laatste regel is er een deeltjesmodel gemaakt bepaalde, massa, snelheid, richting, grootte en kleur. 
 
 
 Er is een doos vol met deeltjes op willekeurige positie aangemaakt.
@@ -543,9 +602,9 @@ plt.ylim(-Box_length_0,Box_length_0)
 
 for particle, particle_object in enumerate(particles):
     plt.plot(particle_object.r[0],particle_object.r[1],color=particle_object.c,marker='.')
-    # plt.arrow(particle_object.r[0],particle_object.r[1], 
-    #           particle_object.v[0],particle_object.v[1], 
-    #           head_width=0.05, head_length=0.1, color='red')
+    plt.arrow(particle_object.r[0],particle_object.r[1], 
+               particle_object.v[0],particle_object.v[1], 
+               head_width=0.05, head_length=0.1, color='red')
 plt.show()
 
 ```
@@ -560,7 +619,7 @@ Hoe wordt er voor gezorgd dat de snelheid van elk deeltje gelijk is?
 
 ```{solution} ex-brownian-2
 ### YOUR CODE HERE ###
-```
+code in de comment zorgt voor dat er een pijltje bij de deeltjesmodel komen, zodat je hun richting en snelheid kan zien. 
 
 We gaan nu de functies van de simulatie weer aanroepen:
 
@@ -743,6 +802,19 @@ Plot hieronder het aantal botsingen als functie van de tijd.
 
 ```python
 ### YOUR CODE HERE ###
+def handle_collisions(particles):
+    """ alle onderlinge botsingen afhandelen voor deeltjes in lijst """
+    num_particles = len(particles)
+    for i in range(num_particles):
+        for j in range(i+1, num_particles):
+            if collide_detection(particles[i], particles[j]):
+                particle_collision(particles[i], particles[j])
+def take_time_step(particles):
+    for p in particles:
+        p.update_position()
+        
+    handle_collisions(particles)
+    handle_walls(particles) 
 ```
 
 ```{warning} 🌶 Let op!
